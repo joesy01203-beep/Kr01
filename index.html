@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="transition-colors duration-500">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#F9F9F7">
+    <title>Korea Trip v39</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'washi': '#F9F9F7', 
+                        'latte': '#C2A88F', 
+                        'latte-dark': '#8A7561', 
+                        'sumi': '#463f3a', 
+                        'accent': '#E07A5F', 
+                        'naver': '#03C75A', 
+                        'kakao': '#FEE500', 
+                        'night-bg': '#1F1F1F', 
+                        'night-card': '#2D2D2D',
+                    },
+                    fontFamily: {
+                        sans: ['Zen Maru Gothic', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    },
+                    boxShadow: {
+                        'soft': '0 8px 30px rgba(194, 168, 143, 0.12)',
+                        'float': '0 20px 40px -10px rgba(70, 63, 58, 0.15)',
+                        'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                        'polaroid': '0 4px 15px rgba(0,0,0,0.08)',
+                        'glow': '0 0 15px rgba(194, 168, 143, 0.4)',
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        'fadeInUp': { '0%': { opacity: '0', transform: 'translateY(15px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        'slideUp': { '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0)' } },
+                        'pop': { '0%': { transform: 'scale(0.9)' }, '50%': { transform: 'scale(1.1)' }, '100%': { transform: 'scale(1)' } },
+                        'float': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-5px)' } }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #E0E0E0; font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent; color: #463f3a; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+        }
+        .dark body { background-color: #121212; color: #E5E5E5; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        #app-container { max-width: 480px; margin: 0 auto; background-color: #F9F9F7; height: 100dvh; position: relative; box-shadow: 0 0 60px rgba(0,0,0,0.15); display: flex; flex-direction: column; overflow: hidden; }
+        .dark #app-container { background-color: #1F1F1F; }
+        .glass-panel { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.5); }
+        .dark .glass-panel { background: rgba(45, 45, 45, 0.85); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        .category-tag { font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 800; letter-spacing: 0.5px; }
+        .cat-food { background: #FEF3C7; color: #D97706; }
+        .cat-view { background: #DCFCE7; color: #15803D; }
+        .cat-shop { background: #F3E8FF; color: #7E22CE; }
+        .cat-move { background: #DBEAFE; color: #1D4ED8; }
+        .cat-play { background: #FCE7F3; color: #BE185D; }
+        .custom-checkbox input:checked + div { background-color: #C2A88F; border-color: #C2A88F; transform: scale(1.1); }
+        .leaflet-popup-content-wrapper { border-radius: 16px; padding: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+        .leaflet-popup-content { margin: 12px; font-family: sans-serif; }
+        .list-move, .list-enter-active, .list-leave-active { transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1); }
+        .list-enter-from, .list-leave-to { opacity: 0; transform: translateX(-10px); }
+        .list-leave-active { position: absolute; }
+        .bottom-sheet-overlay { background: rgba(0,0,0,0.3); backdrop-filter: blur(4px); }
+        .custom-pin { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .custom-pin:hover { transform: scale(1.2) translateY(-5px); z-index: 1000 !important; }
+        .masonry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .weather-icon-anim { display: inline-block; animation: float 4s ease-in-out infinite; }
+        .highlight-text { background-color: #FEF08A; color: #000; padding: 0 2px; border-radius: 2px; }
+        .dark .highlight-text { background-color: #C2A88F; color: #000; }
+        #loader { position: fixed; inset: 0; background: #F9F9F7; z-index: 9999; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 15px; transition: opacity 0.5s; }
+        #error-screen { display: none; position: fixed; inset: 0; background: #FFE4E6; z-index: 10000; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #991B1B; }
+    </style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loader">
+    <div class="w-12 h-12 border-4 border-latte/30 border-t-latte rounded-full animate-spin"></div>
+    <p class="text-sm font-bold text-gray-400 tracking-widest animate-pulse">LOADING...</p>
+    <button onclick="forceReset()" class="mt-4 px-4 py-2 bg-gray-200 text-gray-500 text-xs rounded-lg font-bold hover:bg-red-100 hover:text-red-500 transition-colors">
+        如果卡住請點此重置
+    </button>
+</div>
+
+<!-- Error Fallback -->
+<div id="error-screen">
+    <i class="fa-solid fa-triangle-exclamation text-4xl mb-4"></i>
+    <h2 class="text-xl font-bold mb-2">發生錯誤</h2>
+    <p id="error-msg" class="text-sm mb-6">程式載入失敗，請嘗試重置。</p>
+    <button onclick="forceReset()" class="px-6 py-3 bg-red-500 text-white rounded-xl font-bold shadow-lg">重置修復</button>
+</div>
+
+<div id="app" :class="{ 'dark': isDarkMode }" style="display: none;">
+    <div id="app-container" class="transition-colors duration-300">
+        
+        <!-- Header -->
+        <header class="glass-panel z-40 pt-safe-top px-4 transition-all duration-300 flex-none sticky top-0 shadow-sm">
+            <div class="flex justify-between items-center py-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-sumi rounded-2xl flex items-center justify-center text-white shadow-lg shadow-sumi/20">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-black tracking-widest text-sumi dark:text-white leading-none">KOREA<span class="text-latte">.TRIP</span></h1>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] text-gray-500 dark:text-gray-400 font-bold">{{ greeting }}</span>
+                            <span class="text-[10px] font-mono text-latte font-bold bg-latte/10 px-1.5 rounded">{{ currentTime }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="showSearch = true; vibrate()" class="w-10 h-10 rounded-full bg-white dark:bg-night-card shadow-sm border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-300 hover:text-latte active:scale-95 transition-transform">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                    <button @click="showTools = true; vibrate()" class="w-10 h-10 rounded-full bg-white dark:bg-night-card shadow-sm border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-300 hover:text-latte active:scale-95 transition-transform">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Date Scroller -->
+            <div v-if="currentView === 'itinerary' || currentView === 'map'" class="flex overflow-x-auto no-scrollbar snap-x gap-2 pb-3 pt-1" ref="dateContainer">
+                <div 
+                    v-for="(day, index) in days" 
+                    :key="index"
+                    @click="selectDay(index)"
+                    class="snap-center flex-shrink-0 flex flex-col items-center justify-center w-[3.8rem] h-[4.5rem] rounded-2xl transition-all duration-300 cursor-pointer border relative overflow-hidden"
+                    :class="currentDayIndex === index ? 'bg-sumi text-white shadow-lg scale-100 ring-2 ring-sumi/10 dark:ring-white/20' : 'bg-white dark:bg-night-card text-gray-400 border-transparent scale-95 opacity-60'"
+                >
+                    <span class="text-[9px] font-bold uppercase tracking-wider opacity-60 mt-1">Day</span>
+                    <span class="text-xl font-black font-sans">{{ index + 1 }}</span>
+                    <div v-if="index === currentDayIndex" class="absolute bottom-1.5 w-1 h-1 bg-latte rounded-full"></div>
+                    <div v-if="getDayProgress(index) === 100" class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-green-400 rounded-full"></div>
+                </div>
+            </div>
+            <div v-else class="h-1 w-full"></div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto overflow-x-hidden relative bg-washi dark:bg-night-bg scroll-smooth pb-24 transition-colors duration-300">
+            
+            <!-- ITINERARY VIEW -->
+            <div v-if="currentView === 'itinerary'" class="px-4 pt-4 space-y-5">
+                <div class="relative overflow-hidden rounded-[1.8rem] bg-white dark:bg-night-card shadow-soft p-5 border border-white dark:border-gray-700 group animate-fade-in-up">
+                    <div class="absolute right-0 top-0 w-32 h-32 bg-gradient-to-bl from-latte/20 to-transparent rounded-full -mr-10 -mt-10 blur-2xl pointer-events-none"></div>
+                    <div class="flex justify-between items-start relative z-10">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span class="px-2.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 rounded-lg text-[10px] font-bold uppercase tracking-wider">{{ days[currentDayIndex].city }}</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-500 font-medium">{{ days[currentDayIndex].date }}</span>
+                            </div>
+                            <h2 class="text-2xl font-black text-sumi dark:text-white mb-1 tracking-tight">{{ days[currentDayIndex].title }}</h2>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 max-w-[90%] leading-relaxed font-medium">{{ days[currentDayIndex].highlight }}</p>
+                        </div>
+                        <div class="flex flex-col items-end pl-2">
+                             <div class="text-3xl font-black text-latte font-mono tracking-tighter flex items-center gap-1">
+                                <span class="text-2xl weather-icon-anim" v-html="getWeatherIcon(days[currentDayIndex].weather.desc)"></span>
+                                {{ days[currentDayIndex].weather.temp }}°
+                             </div>
+                             <div class="text-[10px] text-gray-400 dark:text-gray-500 font-bold mt-0.5">{{ days[currentDayIndex].weather.desc }}</div>
+                        </div>
+                    </div>
+                    <div class="absolute bottom-0 left-0 w-full h-1 bg-gray-100 dark:bg-gray-700"><div class="h-full bg-latte transition-all duration-700 ease-out" :style="{ width: currentDayProgress + '%' }"></div></div>
+                </div>
+
+                <div class="relative pl-2 pb-8">
+                    <div class="absolute left-[20px] top-4 bottom-6 w-[2px] border-l-2 border-dashed border-gray-200 dark:border-gray-700 z-0"></div>
+                    <transition-group name="list">
+                        <div v-for="(event, idx) in days[currentDayIndex].events" :key="event.id || idx" class="relative pl-10 py-2.5 group">
+                            <div class="absolute left-[13px] top-6 z-10 bg-washi dark:bg-night-bg p-1 transition-colors duration-300">
+                                <div class="w-3 h-3 rounded-full border-[3px] border-white dark:border-night-card shadow-sm transition-colors duration-300" :class="event.done ? 'bg-gray-300 dark:bg-gray-600' : (idx === nextEventIndex ? 'bg-accent animate-pulse' : 'bg-latte')"></div>
+                            </div>
+                            <div class="bg-white dark:bg-night-card rounded-2xl p-4 shadow-sm border dark:border-gray-700 transition-all duration-300 relative hover:shadow-md active:scale-[0.99]" :class="[event.done ? 'opacity-50 grayscale border-gray-50' : 'border-gray-50', idx === nextEventIndex && !event.done ? 'ring-2 ring-latte/30 shadow-glow' : '']">
+                                <div class="flex justify-between items-start mb-2.5">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-black text-sumi dark:text-gray-200 font-mono bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded-md">{{ event.time }}</span>
+                                        <span :class="['category-tag', getCategoryClass(event.category)]">{{ getCategoryLabel(event.category) }}</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div v-if="!event.done" class="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button @click.stop="moveEvent(idx, -1); vibrate()" class="text-gray-200 hover:text-latte px-1 text-[8px]" :disabled="idx===0"><i class="fa-solid fa-chevron-up"></i></button>
+                                            <button @click.stop="moveEvent(idx, 1)" class="text-gray-200 hover:text-latte px-1 text-[8px]" :disabled="idx===days[currentDayIndex].events.length-1"><i class="fa-solid fa-chevron-down"></i></button>
+                                        </div>
+                                        <label class="custom-checkbox cursor-pointer" @click.stop="triggerConfetti($event)">
+                                            <input type="checkbox" v-model="event.done" @change="saveData" class="hidden">
+                                            <div class="w-5 h-5 border-2 border-gray-200 dark:border-gray-600 rounded-lg transition-all flex items-center justify-center bg-white dark:bg-gray-700 shadow-sm hover:border-latte"><i class="fa-solid fa-check text-white text-[10px]"></i></div>
+                                        </label>
+                                    </div>
+                                </div>
+                                <h3 class="font-bold text-[15px] text-sumi dark:text-gray-100 mb-1 cursor-pointer hover:text-latte transition-colors" @click="openMapModal(event); vibrate()" :class="{'line-through text-gray-400': event.done}">{{ event.title }}</h3>
+                                <div v-if="event.transport" class="mt-2.5 mb-2.5 bg-gray-50/80 dark:bg-gray-700/50 p-3 rounded-xl border border-gray-100 dark:border-gray-600 flex items-start gap-3">
+                                    <div class="text-lg pt-0.5 w-6 text-center">
+                                        <i v-if="event.transport.type === 'taxi'" class="fa-solid fa-taxi text-yellow-500 drop-shadow-sm"></i>
+                                        <i v-else-if="event.transport.type === 'subway'" class="fa-solid fa-train-subway text-blue-500 drop-shadow-sm"></i>
+                                        <i v-else-if="event.transport.type === 'bus'" class="fa-solid fa-bus text-green-500 drop-shadow-sm"></i>
+                                        <i v-else-if="event.transport.type === 'walk'" class="fa-solid fa-person-walking text-gray-400"></i>
+                                        <i v-else class="fa-solid fa-signs-post text-latte"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-xs font-bold text-gray-700 dark:text-gray-200 leading-tight">{{ event.transport.text }}</p>
+                                        <p v-if="event.transport.sub" class="text-[10px] text-gray-400 dark:text-gray-400 mt-0.5 leading-tight">{{ event.transport.sub }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between mt-3">
+                                    <div class="flex items-center text-xs text-gray-400 dark:text-gray-500 truncate flex-1 mr-3 cursor-pointer hover:text-blue-500 active:opacity-50" @click="openMapModal(event); vibrate()">
+                                        <i class="fa-solid fa-location-dot mr-1.5 text-[10px] text-latte"></i><span class="truncate font-medium">{{ event.location }}</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <a :href="getNaverSafeLink(event)" target="_blank" @click="copyName(event)" class="h-8 px-3.5 rounded-xl bg-[#03C75A] text-white flex items-center justify-center gap-1.5 shadow-lg shadow-green-200 hover:bg-[#02b351] active:scale-95 transition-all group/naver no-underline border border-transparent"><span class="font-black text-[10px]">N</span><span class="text-[10px] font-bold">導航</span><i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-70"></i></a>
+                                        <button @click="openMapModal(event); vibrate()" class="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-50 dark:bg-gray-700 text-gray-400 hover:bg-gray-100 hover:text-sumi transition-colors border border-gray-100 dark:border-gray-600"><i class="fa-solid fa-ellipsis"></i></button>
+                                    </div>
+                                </div>
+                                <div v-if="event.note" class="mt-2.5 text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed whitespace-pre-line border-t border-gray-100 dark:border-gray-700 pt-2">{{ event.note }}</div>
+                            </div>
+                        </div>
+                    </transition-group>
+                </div>
+                <button @click="openAddModal; vibrate()" class="w-full py-4 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 text-gray-400 text-xs font-bold hover:border-latte hover:text-latte hover:bg-white dark:hover:bg-night-card transition-all mb-4">+ 新增行程</button>
+            </div>
+
+            <!-- MAP VIEW -->
+            <div v-show="currentView === 'map'" class="h-full w-full absolute inset-0 z-10 flex flex-col bg-washi">
+                 <div id="map" class="flex-1 w-full z-0 outline-none"></div>
+                 <div class="absolute top-24 left-4 right-4 z-[400] flex gap-2 overflow-x-auto no-scrollbar pb-2">
+                    <button @click="currentMapFilter='all'; updateMap(); vibrate()" class="px-3 py-1.5 rounded-full text-xs font-bold shadow-md whitespace-nowrap transition-all" :class="currentMapFilter==='all' ? 'bg-sumi text-white' : 'bg-white text-gray-500'">全部</button>
+                    <button v-for="cat in expenseCategories" :key="cat.id" @click="currentMapFilter=cat.id; updateMap(); vibrate()" class="px-3 py-1.5 rounded-full text-xs font-bold shadow-md whitespace-nowrap transition-all flex items-center gap-1" :class="currentMapFilter===cat.id ? 'bg-white text-sumi ring-2 ring-latte' : 'bg-white text-gray-400'"><span>{{ cat.icon }}</span> {{ cat.name }}</button>
+                 </div>
+                 <div class="absolute bottom-24 left-4 right-4 z-[400]">
+                     <div class="glass-panel rounded-2xl p-4 shadow-float flex items-center justify-between border border-white/50 dark:border-gray-700">
+                        <div>
+                            <p class="text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider">Map View</p>
+                            <p class="font-bold text-sumi dark:text-white text-sm flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>{{ filteredEvents.length }} 個地點</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="fitBounds; vibrate()" class="w-10 h-10 bg-white text-gray-600 rounded-full flex items-center justify-center shadow-lg active:scale-90 transition-transform"><i class="fa-solid fa-expand"></i></button>
+                            <button @click="locateUser; vibrate()" class="w-10 h-10 bg-sumi text-white rounded-full flex items-center justify-center shadow-lg active:scale-90 transition-transform"><i class="fa-solid fa-crosshairs"></i></button>
+                        </div>
+                     </div>
+                 </div>
+            </div>
+
+            <!-- SHOP VIEW -->
+            <div v-if="currentView === 'shop'" class="px-4 pt-4 pb-24 space-y-4">
+                <div class="flex justify-between items-end mb-2">
+                    <div>
+                        <h2 class="text-2xl font-black text-sumi dark:text-white">必買清單</h2>
+                        <p class="text-xs text-gray-400 font-bold mt-1">預估花費: ₩{{ formatNumber(estimatedShoppingTotal) }}</p>
+                    </div>
+                    <span class="text-xs text-gray-400 font-bold">{{ shoppingList.length }} 個物品</span>
+                </div>
+                <div class="masonry-grid">
+                    <div v-for="item in shoppingList" :key="item.id" class="bg-white dark:bg-night-card p-2 rounded-xl shadow-polaroid border border-gray-100 dark:border-gray-700 relative group transition-transform hover:z-10 hover:scale-[1.02]">
+                        <div class="relative aspect-square rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 mb-2" @click="item.done = !item.done; saveData(); vibrate(); if(item.done) triggerConfetti($event)">
+                             <img v-if="item.image" :src="item.image" class="w-full h-full object-cover transition-all duration-300" :class="{'grayscale opacity-40': item.done}">
+                             <div v-else class="w-full h-full flex items-center justify-center text-gray-300 text-2xl"><i class="fa-solid fa-camera"></i></div>
+                             <div v-if="item.done" class="absolute inset-0 flex items-center justify-center bg-black/5"><div class="w-10 h-10 rounded-full bg-green-400 flex items-center justify-center text-white shadow-lg animate-pop"><i class="fa-solid fa-check"></i></div></div>
+                        </div>
+                        <div class="flex flex-col px-1 gap-1">
+                            <input v-model="item.name" class="w-full text-xs font-bold text-sumi dark:text-gray-200 bg-transparent outline-none truncate" :class="{'line-through text-gray-400': item.done}" placeholder="品名...">
+                            <input v-model="item.price" type="number" @change="saveData" class="w-full text-[10px] text-gray-400 bg-transparent outline-none" placeholder="預估₩...">
+                        </div>
+                        <button @click="deleteShopItem(item.id); vibrate()" class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"><i class="fa-solid fa-xmark text-xs"></i></button>
+                    </div>
+                    <button @click="openShopModal; vibrate()" class="aspect-square rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center justify-center text-gray-400 hover:border-latte hover:text-latte transition-colors bg-gray-50 dark:bg-night-card/50"><i class="fa-solid fa-plus text-2xl mb-1"></i><span class="text-xs font-bold">新增物品</span></button>
+                </div>
+            </div>
+
+            <!-- WALLET VIEW -->
+            <div v-if="currentView === 'wallet'" class="px-4 py-6 space-y-6">
+                <div class="bg-sumi dark:bg-gray-800 text-white rounded-[1.8rem] p-6 shadow-float relative overflow-hidden animate-fade-in-up">
+                    <div class="absolute -right-10 -top-10 w-40 h-40 bg-latte opacity-20 rounded-full blur-3xl"></div>
+                    <div class="flex justify-between items-center relative z-10 mb-4">
+                        <div>
+                            <p class="text-[10px] text-white/60 font-bold uppercase tracking-wider mb-1">總支出 (TWD)</p>
+                            <h2 class="text-3xl font-black font-mono tracking-tight">{{ formatNumber(totalExpensesTwd) }}</h2>
+                        </div>
+                        <div class="text-right">
+                             <p class="text-[10px] text-white/60 font-bold uppercase tracking-wider mb-1">剩餘預算</p>
+                             <h2 class="text-xl font-bold font-mono" :class="remainingBudget < 0 ? 'text-red-400' : 'text-green-400'">{{ formatNumber(remainingBudget) }}</h2>
+                        </div>
+                    </div>
+                    <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-4"><div class="h-full bg-gradient-to-r from-latte to-accent transition-all duration-700" :style="{ width: budgetPercent + '%' }"></div></div>
+                    <div class="flex h-3 rounded-full overflow-hidden bg-white/10 shadow-inner">
+                        <div v-for="cat in expenseCategories" :key="cat.id" :style="{ width: getCategoryPercent(cat.id) + '%', background: cat.color }" class="h-full"></div>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-end gap-3 mb-4">
+                        <div class="flex-1">
+                            <label class="text-[10px] text-gray-400 font-bold block mb-1">韓元 KRW</label>
+                            <input type="number" v-model="converter.krw" @input="updateTwd" class="w-full bg-washi dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2 text-xl font-bold text-sumi dark:text-white outline-none focus:border-latte font-mono" placeholder="0">
+                        </div>
+                        <div class="pb-3 text-gray-300"><i class="fa-solid fa-arrow-right-arrow-left text-xs"></i></div>
+                        <div class="flex-1">
+                            <label class="text-[10px] text-gray-400 font-bold block mb-1">台幣 TWD</label>
+                            <input type="number" v-model="converter.twd" @input="updateKrw" class="w-full bg-transparent border-b border-gray-200 dark:border-gray-600 px-2 py-2 text-xl font-bold text-latte text-right font-mono outline-none focus:border-latte" placeholder="0">
+                        </div>
+                    </div>
+                    <button @click="addToExpenses; vibrate()" class="w-full bg-latte text-white font-bold py-3.5 rounded-xl shadow-lg active:scale-95 transition-transform">記一筆</button>
+                </div>
+                <div class="space-y-3 pb-10">
+                    <transition-group name="list">
+                        <div v-for="(item, idx) in expenses" :key="item.id" class="bg-white dark:bg-night-card p-4 rounded-2xl flex justify-between items-center shadow-sm border border-gray-50 dark:border-gray-700">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-gray-50 dark:bg-gray-700 flex items-center justify-center text-lg" :style="{ color: getCategoryColor(item.category) }">{{ getCategoryIcon(item.category) }}</div>
+                                <div><p class="font-bold text-sm text-sumi dark:text-gray-200">{{ getCategoryName(item.category) }}</p><p class="text-[10px] text-gray-400">{{ item.date }}</p></div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-sumi dark:text-gray-200 text-sm">₩{{ formatNumber(item.amount) }}</p>
+                                <p class="text-[10px] text-gray-400">NT${{ convertToTwd(item.amount) }}</p>
+                            </div>
+                            <button @click="deleteExpense(idx)" class="text-gray-300 hover:text-red-400 ml-2 px-2"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </transition-group>
+                </div>
+            </div>
+
+            <!-- PHRASE BOOK VIEW -->
+            <div v-if="currentView === 'phrases'" class="px-4 py-6 space-y-4">
+                <h2 class="text-xl font-black text-sumi dark:text-white mb-2 px-1">溝通小卡</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button v-for="(p, i) in phrases" :key="i" @click="showBigPhrase(p); vibrate()" class="bg-white dark:bg-night-card p-4 rounded-2xl text-left shadow-sm border border-gray-50 dark:border-gray-700 hover:border-latte transition-all group active:scale-95">
+                        <div class="text-2xl mb-2 group-hover:scale-110 transition-transform">{{ p.icon }}</div>
+                        <div class="font-bold text-sumi dark:text-gray-200 text-sm">{{ p.zh }}</div>
+                        <div class="text-xs text-gray-400 mt-1 font-medium">{{ p.kr }}</div>
+                    </button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Navbar -->
+        <nav class="glass-panel border-t border-white/50 fixed bottom-0 w-full max-w-[480px] z-50 pb-safe-bottom shadow-[0_-5px_20px_rgba(0,0,0,0.02)]">
+            <div class="flex justify-between items-center h-[68px] px-4">
+                <button @click="switchTab('itinerary')" class="nav-btn" :class="{'active': currentView === 'itinerary'}"><i class="fa-solid fa-list-check text-lg mb-1"></i><span class="text-[9px] font-bold">行程</span></button>
+                <button @click="switchTab('map')" class="nav-btn" :class="{'active': currentView === 'map'}"><i class="fa-solid fa-map text-lg mb-1"></i><span class="text-[9px] font-bold">地圖</span></button>
+                <button @click="switchTab('phrases')" class="nav-btn" :class="{'active': currentView === 'phrases'}"><i class="fa-solid fa-comment-dots text-lg mb-1"></i><span class="text-[9px] font-bold">翻譯</span></button>
+                <button @click="switchTab('shop')" class="nav-btn" :class="{'active': currentView === 'shop'}"><i class="fa-solid fa-bag-shopping text-lg mb-1"></i><span class="text-[9px] font-bold">必買</span></button>
+                <button @click="switchTab('wallet')" class="nav-btn" :class="{'active': currentView === 'wallet'}"><i class="fa-solid fa-coins text-lg mb-1"></i><span class="text-[9px] font-bold">記帳</span></button>
+            </div>
+        </nav>
+
+        <!-- Toasts & Modals are same structure, repeated below for completeness to ensure no missing close tags -->
+        <transition name="toast"><div v-if="showToast" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 bg-sumi text-white px-5 py-3 rounded-full shadow-2xl z-[2000] flex items-center gap-3 text-xs font-bold whitespace-nowrap border border-white/20 backdrop-blur-md"><i class="fa-solid fa-circle-check text-green-400 text-sm"></i>{{ toastMessage }}</div></transition>
+        <transition name="toast"><div v-if="showUndo" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 bg-sumi text-white px-5 py-3 rounded-full shadow-2xl z-[2000] flex items-center gap-4 text-xs font-bold whitespace-nowrap border border-white/20 backdrop-blur-md"><span>已刪除</span><button @click="undoDelete; vibrate()" class="text-accent font-black underline">復原 ({{ undoTimer }})</button></div></transition>
+        
+        <!-- Search Modal -->
+        <div v-if="showSearch" class="fixed inset-0 bg-sumi/50 backdrop-blur-sm z-[100] flex items-start justify-center pt-20 px-4"><div class="bg-white dark:bg-night-card rounded-3xl w-full max-w-sm p-4 shadow-2xl animate-fade-in-up"><div class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-xl px-3 py-2.5 mb-4"><i class="fa-solid fa-magnifying-glass text-gray-400"></i><input v-model="searchQuery" class="bg-transparent w-full outline-none text-sm font-bold text-sumi dark:text-white" placeholder="搜尋行程..."><button @click="showSearch=false" class="text-gray-400 p-1"><i class="fa-solid fa-xmark"></i></button></div><div class="max-h-64 overflow-y-auto space-y-2 no-scrollbar"><div v-for="res in searchResults" :key="res.key" @click="goToSearchResult(res)" class="p-3 hover:bg-gray-50 dark:hover:bg-gray-600 rounded-xl cursor-pointer border-b border-gray-50 dark:border-gray-700 last:border-0 flex justify-between items-center transition-colors"><div><div class="font-bold text-sumi dark:text-white text-sm" v-html="highlightText(res.title)"></div><div class="text-[10px] text-gray-400">{{ res.date }}</div></div><i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i></div><div v-if="searchQuery && searchResults.length === 0" class="text-center text-gray-400 text-xs py-6">找不到結果</div></div></div></div>
+        
+        <!-- Phrase Modal -->
+        <div v-if="bigPhrase" class="fixed inset-0 bg-sumi/95 z-[200] flex flex-col items-center justify-center p-6 text-center animate-fade-in-up" @click="bigPhrase = null"><p class="text-gray-400 mb-6 text-sm font-bold tracking-widest uppercase">Show to local</p><h1 class="text-white text-4xl font-black mb-8 leading-tight drop-shadow-lg">{{ bigPhrase.kr }}</h1><p class="text-latte text-xl font-bold mb-2">{{ bigPhrase.pronounce }}</p><p class="text-gray-500 text-sm">({{ bigPhrase.zh }})</p><p class="mt-12 text-white/30 text-xs">點擊任意處關閉</p></div>
+
+        <!-- Map Modal -->
+        <div v-if="mapModalEvent" class="fixed inset-0 bottom-sheet-overlay z-[100] flex items-end justify-center" @click.self="mapModalEvent = null"><div class="bg-white dark:bg-night-card w-full max-w-[480px] p-6 rounded-t-[2.5rem] shadow-2xl animate-slide-up"><div class="w-10 h-1 bg-gray-200 dark:bg-gray-600 rounded-full mx-auto mb-6"></div><div class="flex items-start justify-between mb-6"><div><h3 class="font-black text-xl text-sumi dark:text-white">{{ mapModalEvent.title }}</h3><p class="text-sm text-gray-400 mt-1 font-medium">{{ mapModalEvent.krName || mapModalEvent.location }}</p></div><button @click="copyText(mapModalEvent.krName || mapModalEvent.location); vibrate()" class="flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-700 px-4 py-2 rounded-2xl active:bg-gray-100 transition-colors"><i class="fa-regular fa-copy text-sm text-gray-600 dark:text-gray-300 mb-1"></i><span class="text-[9px] font-bold text-gray-400">複製韓文</span></button></div><div class="space-y-3"><a :href="getNaverSafeLink(mapModalEvent)" target="_blank" @click="copyName(mapModalEvent)" class="w-full flex items-center gap-4 p-4 rounded-2xl bg-[#03C75A] text-white font-bold shadow-lg shadow-green-200 active:scale-95 transition-transform no-underline"><span class="w-10 h-10 rounded-full bg-white text-[#03C75A] flex items-center justify-center font-black text-lg">N</span><div class="text-left"><div class="text-base">Naver Map 搜尋</div><div class="text-[10px] opacity-80 font-normal">自動複製韓文 + 開啟網頁導航</div></div><i class="fa-solid fa-arrow-up-right-from-square ml-auto opacity-70"></i></a><div class="grid grid-cols-2 gap-3 mt-2"><a :href="getKakaoLink(mapModalEvent)" target="_blank" class="flex items-center justify-center gap-2 p-4 rounded-2xl bg-[#FEE500] text-black font-bold text-sm active:scale-95 transition-transform no-underline shadow-sm"><span class="font-black">K</span> Kakao</a><a :href="getGoogleLink(mapModalEvent)" target="_blank" class="flex items-center justify-center gap-2 p-4 rounded-2xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-200 font-bold text-sm active:scale-95 transition-transform no-underline shadow-sm"><i class="fa-brands fa-google"></i> Google</a></div><button @click="editEvent(editIndex)" class="w-full p-4 text-gray-400 font-bold text-xs mt-2">編輯此行程</button></div></div></div>
+
+        <!-- Shop Modal -->
+        <div v-if="showShopModal" class="fixed inset-0 bg-sumi/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"><div class="bg-white dark:bg-night-card rounded-3xl w-full max-w-sm p-6 shadow-2xl animate-fade-in-up"><h3 class="font-bold text-lg mb-4 dark:text-white">新增必買好物</h3><div class="space-y-3"><div class="flex justify-center mb-2"><label class="w-32 h-32 bg-gray-50 dark:bg-gray-700 border-2 border-dashed border-gray-200 dark:border-gray-600 rounded-2xl flex items-center justify-center cursor-pointer hover:border-latte transition-colors overflow-hidden relative"><img v-if="shopModalForm.image" :src="shopModalForm.image" class="w-full h-full object-cover"><div v-else class="flex flex-col items-center text-gray-400"><i class="fa-solid fa-camera text-2xl mb-1"></i><span class="text-[10px] font-bold">上傳照片</span></div><input type="file" accept="image/*" class="hidden" @change="handleShopImage"></label></div><input v-model="shopModalForm.name" placeholder="商品名稱" class="w-full bg-washi dark:bg-gray-700 p-3 rounded-xl font-bold text-sm border border-transparent focus:border-latte outline-none dark:text-white"><input v-model="shopModalForm.price" type="number" placeholder="預估價格 (KRW)" class="w-full bg-washi dark:bg-gray-700 p-3 rounded-xl font-bold text-sm border border-transparent focus:border-latte outline-none dark:text-white"></div><div class="flex gap-3 mt-6"><button @click="addShopItem" class="flex-1 bg-sumi text-white font-bold py-4 rounded-xl shadow-lg">加入清單</button><button @click="showShopModal=false" class="p-4 bg-gray-100 dark:bg-gray-700 text-gray-400 rounded-xl font-bold">取消</button></div></div></div>
+    </div>
+</div>
+
+<!-- Global Helper for Forced Reset -->
+<script>
+    function forceReset() {
+        if(confirm('這將清除所有行程資料並恢復預設值，確定嗎？')) {
+            localStorage.removeItem('korea_trip_master_data');
+            location.reload();
+        }
+    }
+
+    // GLOBAL CONSTANTS (To avoid setup scope issues)
+    const initialDaysGlobal = [
+        {id: 1, date: '12/20 (六)', city: 'Busan', title: '抵達釜山', highlight: '入境 & 海邊夜景', weather: {temp: 6, desc: '偏冷'}, events: [{time: '11:00', title: '抵達仁川機場', location: 'Incheon International Airport', krName: '인천국제공항', note: '入境，轉乘 AREX', category: 'move', lat: 37.4602, lng: 126.4407, transport: {type: 'subway', text: 'AREX 直達車 (B1層)', sub: '前往首爾站'}}, {time: '13:00', title: 'KTX 往釜山', location: 'Seoul Station', krName: '서울역', note: '17:45 抵達釜山站', category: 'move', lat: 37.5547, lng: 126.9707, transport: {type: 'subway', text: '首爾站 KTX 月台 (2F)', sub: '預留 20 分鐘換乘'}}, {time: '18:00', title: '老奶奶換錢所', location: 'Seomyeon Money Exchange', krName: '서면시장', note: '西面換錢', category: 'shop', lat: 35.1578, lng: 129.0600, transport: {type: 'subway', text: '西面站 7 號出口', sub: '步行 3 分鐘'}}, {time: '19:00', title: '味贊王鹽烤肉', location: 'Matchan Deul Wang Sogeum Gui Seomyeon', krName: '맛찬들왕소금구이 서면점', note: '晚餐', category: 'food', lat: 35.1550, lng: 129.0590, transport: {type: 'walk', text: '步行前往', sub: '就在換錢所附近'}}, {time: '21:00', title: '廣安里海水浴場', location: 'Gwangalli Beach', krName: '광안리해수욕장', note: '無人機表演', category: 'view', lat: 35.1532, lng: 129.1186, transport: {type: 'subway', text: '廣安站 3,5 號出口', sub: '步行 10-15 分鐘'}}]},
+        {id: 2, date: '12/21 (日)', city: 'Busan', title: '機張探索', highlight: 'VBP 機張路線', weather: {temp: 5, desc: '晴朗'}, events: [{time: '09:00', title: 'Egg Drop 西面店', location: 'Egg Drop Seomyeon', krName: '에그드랍 서면', category: 'food', lat: 35.1565, lng: 129.0585}, {time: '10:30', title: '海東龍宮寺', location: 'Haedong Yonggungsa', krName: '해동용궁사', category: 'view', lat: 35.1884, lng: 129.2233, transport: {type: 'taxi', text: '建議計程車 (~20,000₩)', sub: '公車 181 號較慢'}}, {time: '13:00', title: 'Skyluge 釜山', location: 'Skyline Luge Busan', krName: '스카이라인루지 부산', category: 'play', lat: 35.2045, lng: 129.2270, transport: {type: 'taxi', text: '計程車起步價', sub: '或公車 139 號'}}, {time: '16:00', title: '新世界百貨', location: 'Shinsegae Centum City', krName: '신세계백화점 센텀시티점', category: 'shop', lat: 35.1691, lng: 129.1297, transport: {type: 'subway', text: 'Centum City 站', sub: '地下連通'}}, {time: '18:00', title: 'SPA LAND', location: 'Spa Land Centum City', krName: '스파랜드 센텀시티', category: 'play', lat: 35.1689, lng: 129.1300, transport: {type: 'walk', text: '百貨公司 1 樓', sub: 'Dior 專櫃旁入口'}}]},
+        {id: 3, date: '12/22 (一)', city: 'Busan', title: '文化村漫遊', highlight: 'VBP 西區路線', weather: {temp: 7, desc: '多雲'}, events: [{time: '10:00', title: '甘川洞文化村', location: 'Gamcheon Culture Village', krName: '감천문화마을', category: 'view', lat: 35.0975, lng: 129.0106, transport: {type: 'bus', text: '土城站 6 號出口轉公車', sub: '西區 2, 2-2, 1-1'}}, {time: '14:30', title: '松島海上纜車', location: 'Songdo Marine Cable Car', krName: '송도해상케이블카', category: 'view', lat: 35.0788, lng: 129.0205, transport: {type: 'taxi', text: '建議計程車前往', sub: '從甘川洞下山較快'}}]},
+        {id: 4, date: '12/23 (二)', city: 'Busan', title: '海雲台 & 南浦', highlight: '日出與日落', weather: {temp: 4, desc: '晴朗'}, events: [{time: '08:30', title: '前往海雲台', location: 'Haeundae Beach', krName: '해운대해수욕장', category: 'move', lat: 35.1587, lng: 129.1604, transport: {type: 'subway', text: '海雲台站 5 號出口', sub: '直走到底'}}, {time: '09:30', title: '尾浦膠囊列車', location: 'Mipo Station', krName: '미포정거장', category: 'view', lat: 35.1615, lng: 129.1700, transport: {type: 'walk', text: '沿沙灘步道走到底', sub: '約 15 分鐘'}}, {time: '11:00', title: '八道海帶湯', location: 'Cheongsapo', krName: '청사포', category: 'food', lat: 35.1645, lng: 129.1925}, {time: '15:00', title: '罐頭市場', location: 'Bupyeong Kkangtong Market', krName: '부평깡통시장', category: 'shop', lat: 35.1017, lng: 129.0285, transport: {type: 'subway', text: '札嘎其站 7 號出口', sub: '步行約 5 分鐘'}}, {time: '18:00', title: '釜山塔', location: 'Busan Tower', krName: '부산타워', category: 'view', lat: 35.1005, lng: 129.0326, transport: {type: 'walk', text: '光復路手扶梯', sub: '龍頭山公園方向'}}]},
+        {id: 5, date: '12/24 (三)', city: 'Seoul', title: '聖誕夜首爾', highlight: '移動日 & 景福宮', weather: {temp: 0, desc: '下雪'}, events: [{time: '09:37', title: 'KTX 往首爾', location: 'Busan Station', krName: '부산역', category: 'move', lat: 35.1152, lng: 129.0422, transport: {type: 'subway', text: '釜山站 KTX 月台 (2F)', sub: ''}}, {time: '14:00', title: '土俗村蔘雞湯', location: 'Tosokchon Samgyetang', krName: '토속촌 삼계탕', category: 'food', lat: 37.5775, lng: 126.9715, transport: {type: 'subway', text: '景福宮站 2 號出口', sub: '直走約 120 公尺'}}, {time: '15:30', title: '景福宮', location: 'Gyeongbokgung', krName: '경복궁', category: 'view', lat: 37.5796, lng: 126.9770, transport: {type: 'walk', text: '步行前往', sub: '光化門入口'}}, {time: '19:00', title: '仁寺洞', location: 'Insadong', krName: '인사동', category: 'shop', lat: 37.5732, lng: 126.9855, transport: {type: 'subway', text: '安國站 6 號出口', sub: '步行 5 分鐘'}}]},
+        {id: 6, date: '12/25 (四)', city: 'Seoul', title: '聖誕節滑雪', highlight: '南怡島 & 弘大', weather: {temp: -2, desc: '大雪'}, events: [{time: '08:00', title: '伊利恩江村滑雪', location: 'Elysian Gangchon Ski Resort', krName: '엘리시안 강촌', category: 'play', lat: 37.8225, lng: 127.5875, transport: {type: 'bus', text: 'KKday 接駁巴士', sub: '集合點：弘大 8 號出口'}}, {time: '13:00', title: '南怡島', location: 'Nami Island', krName: '남이섬', category: 'view', lat: 37.7915, lng: 127.5255}, {time: '19:00', title: 'MGM 韓式烤肉', location: 'Hongdae', krName: '홍대', category: 'food', lat: 37.5563, lng: 126.9221, transport: {type: 'subway', text: '弘大入口站', sub: '9 號出口熱鬧區'}}]},
+        {id: 7, date: '12/26 (五)', city: 'Seoul', title: '鐘路古風', highlight: '北村 & 首爾塔', weather: {temp: 2, desc: '多雲'}, events: [{time: '08:00', title: '倫敦貝果博物館', location: 'London Bagel Museum Anguk', krName: '런던베이글뮤지엄 안국', category: 'food', lat: 37.5785, lng: 126.9860, transport: {type: 'subway', text: '安國站 2 號出口', sub: '需提早排隊'}}, {time: '10:00', title: '北村韓屋村', location: 'Bukchon Hanok Village', krName: '북촌한옥마을', category: 'view', lat: 37.5826, lng: 126.9830, transport: {type: 'walk', text: '步行上坡', sub: '注意安靜'}}, {time: '14:00', title: '廣藏市場', location: 'Gwangjang Market', krName: '광장시장', category: 'food', lat: 37.5701, lng: 126.9997, transport: {type: 'subway', text: '鐘路5街站 8 號出口', sub: '棉被店在 2 樓'}}, {time: '17:00', title: '南山首爾塔', location: 'N Seoul Tower', krName: 'N서울타워', category: 'view', lat: 37.5512, lng: 126.9882, transport: {type: 'taxi', text: '明洞站搭纜車', sub: '或搭 01 號循環公車'}}]},
+        {id: 8, date: '12/27 (六)', city: 'Seoul', title: '弘大/聖水', highlight: '購物 & 潮牌', weather: {temp: 3, desc: '晴朗'}, events: [{time: '09:00', title: '望遠市場', location: 'Mangwon Market', krName: '망원시장', category: 'food', lat: 37.5560, lng: 126.9060, transport: {type: 'subway', text: '望遠站 2 號出口', sub: '右轉直走'}}, {time: '11:00', title: '延南洞', location: 'Yeonnam-dong', krName: '연남동', category: 'shop', lat: 37.5620, lng: 126.9240, transport: {type: 'walk', text: '弘大站 3 號出口', sub: '京義線林蔭道'}}, {time: '14:00', title: 'AK Plaza', location: 'AK Plaza Hongdae', krName: 'AK플라자 홍대', category: 'shop', lat: 37.5545, lng: 126.9265, transport: {type: 'subway', text: '弘大站 4, 5 號出口', sub: ''}}, {time: '20:00', title: '李太祖脊骨土豆湯', location: 'Hongdae', krName: '이대조뼈다귀', category: 'food', lat: 37.5568, lng: 126.9230}]},
+        {id: 9, date: '12/28 (日)', city: 'Seoul', title: '回程', highlight: '仁川機場', weather: {temp: 4, desc: '多雲'}, events: [{time: '10:00', title: '前往仁川機場', location: 'Incheon International Airport', krName: '인천국제공항', category: 'move', lat: 37.4602, lng: 126.4407, transport: {type: 'subway', text: 'AREX 直達車', sub: '需提早 45 分鐘報到'}}]}
+    ];
+    const expenseCategoriesGlobal = [
+        { id: 'food', name: '美食', icon: '🍜', color: '#F59E0B' },
+        { id: 'shop', name: '購物', icon: '🛍️', color: '#8B5CF6' },
+        { id: 'move', name: '交通', icon: '🚕', color: '#3B82F6' },
+        { id: 'play', name: '娛樂', icon: '🎡', color: '#EC4899' },
+        { id: 'view', name: '景點', icon: '📸', color: '#10B981' }
+    ];
+    const phrasesGlobal = [
+        { icon: '💧', zh: '請給我水', kr: '물 좀 주세요', pronounce: 'Mul jom ju-se-yo' },
+        { icon: '🚽', zh: '洗手間在哪裡？', kr: '화장실이 어디예요?', pronounce: 'Hwa-jang-sil-i eo-di-ye-yo?' },
+        { icon: '💰', zh: '多少錢？', kr: '얼마예요?', pronounce: 'Eol-ma-ye-yo?' },
+        { icon: '🌶️', zh: '請不要太辣', kr: '덜 맵게 해주세요', pronounce: 'Deol maep-ge hae-ju-se-yo' },
+        { icon: '🧾', zh: '我要結帳', kr: '계산해 주세요', pronounce: 'Gye-san-hae ju-se-yo' },
+        { icon: '🎁', zh: '可以退稅嗎？', kr: '텍스 리펀 되나요?', pronounce: 'Tax Refund doe-na-yo?' },
+        { icon: '🥩', zh: '這有含牛肉嗎？', kr: '이거 소고기 들어있나요?', pronounce: 'I-geo so-go-gi deu-reo-it-na-yo?' },
+        { icon: '👋', zh: '謝謝', kr: '감사합니다', pronounce: 'Gam-sa-ham-ni-da' }
+    ];
+
+    const { createApp, ref, computed, onMounted, nextTick, onUnmounted } = Vue;
+
+    const app = createApp({
+        setup() {
+            const currentView = ref('itinerary');
+            const currentDayIndex = ref(0);
+            const showModal = ref(false);
+            const showTools = ref(false);
+            const showSearch = ref(false);
+            const showShopModal = ref(false);
+            const mapModalEvent = ref(null);
+            const bigPhrase = ref(null);
+            const isEditing = ref(false);
+            const editIndex = ref(-1);
+            const exchangeRate = ref(0.023);
+            const dateContainer = ref(null);
+            const searchQuery = ref('');
+            const showToast = ref(false);
+            const toastMessage = ref('');
+            const currentTime = ref('');
+            const isDarkMode = ref(false);
+            const currentMapFilter = ref('all');
+            
+            const showUndo = ref(false);
+            const lastDeleted = ref(null);
+            const undoTimer = ref(3);
+            let undoInterval;
+            
+            const map = ref(null);
+            const markers = []; // Non-reactive map markers
+            let polyline = null;
+            
+            const converter = ref({ krw: '', twd: '' });
+            const expenses = ref([]);
+            const shoppingList = ref([
+                { id: 1, name: 'Olive Young 面膜', price: '', done: false, image: null },
+                { id: 2, name: '樂天超市 零食', price: '', done: false, image: null }
+            ]);
+            const budget = ref(30000);
+            // Use internal reference to avoid scope issues
+            const days = ref(JSON.parse(JSON.stringify(initialDaysGlobal)));
+            const modalForm = ref({ time: '', title: '', location: '', krName: '', note: '', category: 'view', transportType: '', transportText: '', transportSub: '', done: false });
+            const shopModalForm = ref({ name: '', price: '', image: null });
+            
+            // Make constants available in template
+            const expenseCategories = expenseCategoriesGlobal;
+            const phrases = phrasesGlobal;
+
+            // Computed Props
+            const totalExpensesTwd = computed(() => expenses.value.reduce((acc, curr) => acc + Math.round(curr.amount * exchangeRate.value), 0));
+            const remainingBudget = computed(() => budget.value - totalExpensesTwd.value);
+            const budgetPercent = computed(() => budget.value <= 0 ? 0 : Math.min((totalExpensesTwd.value / budget.value) * 100, 100));
+            const estimatedShoppingTotal = computed(() => shoppingList.value.reduce((acc, item) => item.price && !isNaN(item.price) ? acc + parseInt(item.price) : acc, 0));
+            
+            const filteredEvents = computed(() => {
+                const allEvents = days.value[currentDayIndex.value].events;
+                if (currentMapFilter.value === 'all') return allEvents.filter(e => e.lat);
+                return allEvents.filter(e => e.lat && e.category === currentMapFilter.value);
+            });
+            
+            const currentDayProgress = computed(() => {
+                const events = days.value[currentDayIndex.value].events;
+                if (!events.length) return 0;
+                return (events.filter(e => e.done).length / events.length) * 100;
+            });
+            
+            const getDayProgress = (idx) => {
+                const events = days.value[idx].events;
+                if (!events.length) return 0;
+                return (events.filter(e => e.done).length / events.length) * 100;
+            };
+            
+            const nextEventIndex = computed(() => days.value[currentDayIndex.value].events.findIndex(e => !e.done));
+            
+            const greeting = computed(() => {
+                const hour = new Date().getHours();
+                return hour < 12 ? 'Good Morning' : (hour < 18 ? 'Good Afternoon' : 'Good Evening');
+            });
+
+            const pieChartStyle = computed(() => {
+                if (!expenses.value.length) return { background: '#eee' };
+                let total = expenses.value.reduce((acc, e) => acc + e.amount, 0);
+                let gradient = 'conic-gradient(';
+                let deg = 0;
+                expenses.value.forEach((e, i) => {
+                    let d = (e.amount / total) * 360;
+                    const color = expenseCategoriesGlobal.find(c => c.id === e.category)?.color || '#ccc';
+                    gradient += `${color} ${deg}deg ${deg + d}deg`;
+                    deg += d;
+                    if(i < expenses.value.length - 1) gradient += ', ';
+                });
+                gradient += ')';
+                return { background: gradient };
+            });
+
+            const searchResults = computed(() => {
+                if (!searchQuery.value) return [];
+                const q = searchQuery.value.toLowerCase();
+                let res = [];
+                days.value.forEach((day, dIdx) => {
+                    day.events.forEach((evt, eIdx) => {
+                        const searchContent = `${evt.title} ${evt.location} ${evt.note || ''} ${evt.transport?.text || ''}`.toLowerCase();
+                        if (searchContent.includes(q)) {
+                            res.push({ ...evt, date: day.date, dayIndex: dIdx, key: `${dIdx}-${eIdx}` });
+                        }
+                    });
+                });
+                return res;
+            });
+
+            // Helper Functions
+            const getWeatherIcon = (desc) => {
+                if (!desc) return '<i class="fa-solid fa-cloud text-gray-300"></i>';
+                if (desc.includes('雪')) return '<i class="fa-solid fa-snowflake text-blue-300"></i>';
+                if (desc.includes('雨')) return '<i class="fa-solid fa-cloud-showers-heavy text-gray-400"></i>';
+                if (desc.includes('晴')) return '<i class="fa-solid fa-sun text-yellow-400"></i>';
+                if (desc.includes('雲')) return '<i class="fa-solid fa-cloud text-gray-300"></i>';
+                if (desc.includes('冷')) return '<i class="fa-solid fa-temperature-low text-blue-400"></i>';
+                return '<i class="fa-solid fa-cloud-sun text-latte"></i>';
+            };
+
+            const getCategoryLabel = (cat) => expenseCategoriesGlobal.find(c => c.id === cat)?.name || '其他';
+            const getCategoryClass = (cat) => `cat-${cat}`;
+            const getCategoryName = (cat) => expenseCategoriesGlobal.find(c => c.id === cat)?.name;
+            const getCategoryIcon = (cat) => expenseCategoriesGlobal.find(c => c.id === cat)?.icon || '✨';
+            const getCategoryColor = (cat) => expenseCategoriesGlobal.find(c => c.id === cat)?.color || '#9CA3AF';
+            
+            const getCategoryPercent = (catId) => {
+                if (!expenses.value.length) return 0;
+                const total = expenses.value.reduce((acc, e) => acc + e.amount, 0);
+                const catTotal = expenses.value.filter(e => e.category === catId).reduce((acc, e) => acc + e.amount, 0);
+                return (catTotal / total) * 100;
+            };
+
+            const highlightText = (text) => {
+                if (!searchQuery.value || !text) return text;
+                const regex = new RegExp(`(${searchQuery.value})`, 'gi');
+                return text.replace(regex, '<span class="highlight-text">$1</span>');
+            };
+
+            const updateTime = () => {
+                const now = new Date();
+                currentTime.value = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            };
+
+            const vibrate = () => { if (navigator.vibrate) navigator.vibrate(5); };
+            const updateKrw = () => { converter.value.krw = converter.value.twd ? Math.round(converter.value.twd / exchangeRate.value) : ''; };
+            const updateTwd = () => { converter.value.twd = converter.value.krw ? Math.round(converter.value.krw * exchangeRate.value) : ''; };
+
+            const selectDay = (index) => {
+                vibrate();
+                currentDayIndex.value = index;
+                if (dateContainer.value && dateContainer.value.children[index]) dateContainer.value.children[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                if (currentView.value === 'map') updateMap();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            const switchTab = (tab) => {
+                vibrate();
+                currentView.value = tab;
+                if (tab === 'map') nextTick(() => updateMap());
+            };
+
+            const moveEvent = (index, direction) => {
+                const arr = days.value[currentDayIndex.value].events;
+                const newIndex = index + direction;
+                if (newIndex >= 0 && newIndex < arr.length) {
+                    [arr[index], arr[newIndex]] = [arr[newIndex], arr[index]];
+                    saveData();
+                }
+            };
+
+            const openMapModal = (event) => {
+                mapModalEvent.value = event;
+                editIndex.value = days.value[currentDayIndex.value].events.findIndex(e => e === event);
+            };
+
+            const getNaverSafeLink = (event) => `https://map.naver.com/p/search/${encodeURIComponent(event.krName || event.location)}`;
+            const getGoogleLink = (event) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+            const getKakaoLink = (event) => `https://map.kakao.com/link/search/${encodeURIComponent(event.krName || event.location)}`;
+
+            // CLIPBOARD FIX
+            const copyName = (event) => {
+                const text = event.krName || event.location;
+                // Try modern API
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => triggerToast('已複製韓文：' + text))
+                    .catch(() => fallbackCopy(text));
+                } else {
+                    fallbackCopy(text);
+                }
+            };
+            
+            const fallbackCopy = (text) => {
+                const t = document.createElement("textarea"); 
+                t.value = text; 
+                t.style.position = 'fixed';
+                t.style.left = '-9999px';
+                document.body.appendChild(t); 
+                t.focus();
+                t.select();
+                try { 
+                    document.execCommand('copy'); 
+                    triggerToast('已複製：' + text); 
+                } catch (e) {
+                    triggerToast('複製失敗，請手動複製');
+                }
+                document.body.removeChild(t);
+            };
+            
+            const copyText = (text) => copyName({krName: text});
+
+            const triggerToast = (msg) => {
+                toastMessage.value = msg;
+                showToast.value = true;
+                setTimeout(() => showToast.value = false, 2500);
+            };
+
+            const triggerConfetti = (event) => {
+                if (event.target.checked && window.confetti) {
+                    confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 }, colors: ['#C2A88F', '#E07A5F', '#FFD700'] });
+                }
+            };
+
+            const toggleDarkMode = () => {
+                isDarkMode.value = !isDarkMode.value;
+                localStorage.setItem('korea_trip_dark_mode', isDarkMode.value);
+            };
+
+            // Undo Logic
+            const triggerUndo = (item, type, index, dayIndex = null) => {
+                lastDeleted.value = { item, type, index, dayIndex };
+                showUndo.value = true;
+                undoTimer.value = 3;
+                if (undoInterval) clearInterval(undoInterval);
+                undoInterval = setInterval(() => {
+                    undoTimer.value--;
+                    if (undoTimer.value <= 0) {
+                        clearInterval(undoInterval);
+                        showUndo.value = false;
+                        lastDeleted.value = null;
+                    }
+                }, 1000);
+            };
+            
+            const undoDelete = () => {
+                clearInterval(undoInterval);
+                const { item, type, index, dayIndex } = lastDeleted.value;
+                if (type === 'event') days.value[dayIndex].events.splice(index, 0, item);
+                else if (type === 'expense') expenses.value.splice(index, 0, item);
+                else if (type === 'shop') shoppingList.value.splice(index, 0, item);
+                saveData();
+                showUndo.value = false;
+                lastDeleted.value = null;
+                triggerToast('已復原！');
+            };
+
+            const handleShopImage = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const maxWidth = 600;
+                        const scale = maxWidth / img.width;
+                        canvas.width = maxWidth;
+                        canvas.height = img.height * scale;
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        shopModalForm.value.image = canvas.toDataURL('image/jpeg', 0.5);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            };
+            
+            const exportCSV = () => {
+                const rows = [['日期', '項目', '類別', '韓元', '台幣'], ...expenses.value.map(e => [e.date, getCategoryName(e.category), e.category, e.amount, Math.round(e.amount * exchangeRate.value)])];
+                const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a"); link.setAttribute("href", encodedUri); link.setAttribute("download", "expenses.csv"); document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            };
+
+            const openAddModal = () => {
+                isEditing.value = false;
+                modalForm.value = { time: '', title: '', location: '', krName: '', note: '', category: 'view', transportType: '', transportText: '', transportSub: '', done: false };
+                showModal.value = true;
+            };
+
+            const openShopModal = () => {
+                shopModalForm.value = { name: '', price: '', image: null };
+                showShopModal.value = true;
+            };
+
+            const addShopItem = () => {
+                if (!shopModalForm.value.name && !shopModalForm.value.image) return;
+                try {
+                    shoppingList.value.unshift({ id: Date.now(), name: shopModalForm.value.name || '未命名', price: shopModalForm.value.price, image: shopModalForm.value.image, done: false });
+                    saveData(); showShopModal.value = false;
+                    triggerConfetti({target: {checked: true}});
+                } catch (e) { alert('儲存空間已滿，請刪除舊照片'); }
+            };
+
+            const deleteShopItem = (id) => {
+                if(confirm('刪除？')) {
+                    const idx = shoppingList.value.findIndex(i => i.id === id);
+                    if(idx !== -1) {
+                        const item = shoppingList.value[idx];
+                        shoppingList.value.splice(idx, 1);
+                        triggerUndo(item, 'shop', idx);
+                    }
+                    saveData();
+                }
+            };
+
+            const editEvent = (index) => {
+                if (index === undefined && mapModalEvent.value) index = days.value[currentDayIndex.value].events.findIndex(e => e === mapModalEvent.value);
+                if (index !== -1) {
+                    isEditing.value = true; editIndex.value = index;
+                    const event = days.value[currentDayIndex.value].events[index];
+                    modalForm.value = { ...event, transportType: event.transport?.type||'', transportText: event.transport?.text||'', transportSub: event.transport?.sub||'' };
+                    showModal.value = true; mapModalEvent.value = null;
+                }
+            };
+            const saveEvent = () => {
+                const eventData = { ...modalForm.value, transport: modalForm.value.transportText ? { type: modalForm.value.transportType||'move', text: modalForm.value.transportText, sub: modalForm.value.transportSub } : null };
+                if (isEditing.value) days.value[currentDayIndex.value].events[editIndex.value] = eventData;
+                else days.value[currentDayIndex.value].events.push({ ...eventData, id: Date.now() });
+                showModal.value = false; saveData();
+                if (currentView.value === 'map') updateMap();
+            };
+            const deleteEvent = () => {
+                if(confirm('刪除？')) {
+                    const item = days.value[currentDayIndex.value].events[editIndex.value];
+                    days.value[currentDayIndex.value].events.splice(editIndex.value, 1);
+                    triggerUndo(item, 'event', editIndex.value, currentDayIndex.value);
+                    showModal.value = false; saveData();
+                }
+            };
+
+            const addToExpenses = () => {
+                if (!converter.value.krw) return;
+                const item = { id: Date.now(), amount: parseInt(converter.value.krw), category: 'shop', date: days.value[currentDayIndex.value].date.split(' ')[0] };
+                expenses.value.unshift(item); converter.value.krw = ''; saveData();
+            };
+            const deleteExpense = (index) => {
+                const item = expenses.value[index];
+                expenses.value.splice(index, 1);
+                triggerUndo(item, 'expense', index);
+                saveData();
+            };
+
+            const updateMap = () => {
+                if (!document.getElementById('map')) return;
+                if (!map.value) {
+                    map.value = L.map('map', { zoomControl: false, attributionControl: false });
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map.value);
+                }
+                map.value.invalidateSize();
+                markers.forEach(m => map.value.removeLayer(m));
+                markers.length = 0; // Clear array
+                if (polyline) map.value.removeLayer(polyline);
+
+                const latlngs = [];
+                const allEvents = days.value[currentDayIndex.value].events;
+                const eventsToShow = currentMapFilter.value === 'all' ? allEvents.filter(e => e.lat) : allEvents.filter(e => e.lat && e.category === currentMapFilter.value);
+
+                eventsToShow.forEach((evt) => {
+                    if (evt.lat && evt.lng) {
+                        const pt = [evt.lat, evt.lng];
+                        latlngs.push(pt);
+                        
+                        const color = getCategoryColor(evt.category);
+                        let iconHtml = `<div style="background-color: ${color}; width: 32px; height: 32px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px;">${expenseCategoriesGlobal.find(c=>c.id===evt.category)?.icon}</div><div style="width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 10px solid ${color}; margin: -2px auto 0 auto;"></div>`;
+                        const icon = L.divIcon({ className: 'custom-pin', html: iconHtml, iconSize: [32, 42], iconAnchor: [16, 42], popupAnchor: [0, -40] });
+
+                        const m = L.marker(pt, { icon: icon }).addTo(map.value)
+                            .bindPopup(`<div class="text-center p-2"><div class="font-bold text-sm mb-1 text-gray-800">${evt.title}</div><a href="${getNaverSafeLink(evt)}" target="_blank" class="block bg-[#03C75A] text-white py-1.5 rounded text-xs font-bold">Naver Map</a></div>`);
+                        markers.push(m);
+                    }
+                });
+                
+                if (latlngs.length > 0) map.value.setView(latlngs[0], 13); 
+                else map.value.setView(days.value[currentDayIndex.value].city === 'Busan' ? [35.1578, 129.06] : [37.5665, 126.978], 12);
+            };
+            
+            const fitBounds = () => { if (map.value) updateMap(); };
+            const locateUser = () => { if(map.value) map.value.locate({setView: true, maxZoom: 15}); };
+
+            const saveData = () => {
+                try {
+                    localStorage.setItem('korea_trip_master_data', JSON.stringify({ days: days.value, expenses: expenses.value, rate: exchangeRate.value, shop: shoppingList.value, budget: budget.value }));
+                } catch (e) { alert('儲存空間已滿！'); }
+            };
+            
+            const loadData = () => {
+                try {
+                    const d = localStorage.getItem('korea_trip_master_data');
+                    const dm = localStorage.getItem('korea_trip_dark_mode');
+                    if (dm === 'true') isDarkMode.value = true;
+                    if (d) {
+                        const parsed = JSON.parse(d);
+                        if(parsed.days) days.value = parsed.days;
+                        if(parsed.expenses) expenses.value = parsed.expenses;
+                        if(parsed.rate) exchangeRate.value = parsed.rate;
+                        if(parsed.shop) {
+                            shoppingList.value = parsed.shop.map(item => ({
+                                id: item.id || Date.now(),
+                                name: typeof item === 'string' ? item : item.name,
+                                price: item.price || '',
+                                done: item.done || false,
+                                image: item.image || null
+                            }));
+                        }
+                        if(parsed.budget) budget.value = parsed.budget;
+                    }
+                } catch (e) {
+                    console.error("Data error", e);
+                    document.getElementById('error-screen').style.display = 'flex';
+                    document.getElementById('error-msg').innerText = "資料讀取錯誤，請重置：" + e.message;
+                    return;
+                }
+                document.getElementById('app').style.display = 'block';
+                const l = document.getElementById('loader');
+                if(l) { l.style.opacity = '0'; setTimeout(() => l.style.display = 'none', 500); }
+            };
+            
+            const resetAllData = () => {
+                if(confirm('重置？')) {
+                    // Reset to internal default
+                    days.value = JSON.parse(JSON.stringify(initialDaysGlobal));
+                    expenses.value = [];
+                    shoppingList.value = [{id: 1, name: 'Olive Young 面膜', done: false, image: null}];
+                    budget.value = 30000;
+                    saveData();
+                    location.reload();
+                }
+            };
+            const exportData = () => {
+                const blob = new Blob([localStorage.getItem('korea_trip_master_data')], {type:'application/json'});
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'korea_backup.json'; a.click();
+            };
+            const importData = (e) => {
+                const reader = new FileReader(); reader.onload = (ev) => { localStorage.setItem('korea_trip_master_data', ev.target.result); location.reload(); }; reader.readAsText(e.target.files[0]);
+            };
+
+            onMounted(() => {
+                loadData();
+                updateTime();
+                timer = setInterval(updateTime, 1000);
+            });
+            onUnmounted(() => { clearInterval(timer); if(undoInterval) clearInterval(undoInterval); });
+
+            return {
+                days, currentView, currentDayIndex, showModal, showTools, showSearch, showShopModal, mapModalEvent, bigPhrase, isEditing, editIndex, exchangeRate, dateContainer, searchQuery, showToast, toastMessage, currentTime, isDarkMode, currentMapFilter, showUndo, lastDeleted, undoTimer, map, converter, expenses, shoppingList, budget, phrases, modalForm, shopModalForm, expenseCategories,
+                totalExpensesTwd, remainingBudget, budgetPercent, estimatedShoppingTotal, filteredEvents, currentDayProgress, getDayProgress, nextEventIndex, greeting, pieChartStyle, getCategoryPercent, searchResults,
+                getWeatherIcon, getCategoryLabel, getCategoryClass, getCategoryName, getCategoryIcon, getCategoryColor, highlightText, updateTime, vibrate, updateKrw, updateTwd, selectDay, switchTab, moveEvent, openMapModal, getNaverSafeLink, copyName, getGoogleLink, getKakaoLink, copyText, triggerToast, triggerConfetti, toggleDarkMode, triggerUndo, undoDelete, handleShopImage, exportCSV, openAddModal, openShopModal, addShopItem, deleteShopItem, editEvent, saveEvent, deleteEvent, addToExpenses, deleteExpense, updateMap, fitBounds, locateUser, saveData, loadData, resetAllData, exportData, importData
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
